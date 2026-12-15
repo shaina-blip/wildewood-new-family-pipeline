@@ -93,18 +93,30 @@ function wireSection1() {
     });
   });
 
+  // Reveal the write-in box only when "Other" is chosen for school
+  document.getElementById('s1-school')?.addEventListener('change', () => {
+    const school = document.getElementById('s1-school').value;
+    document.getElementById('s1-school-other').hidden = school !== 'Other';
+  });
+
   document.getElementById('s1-next').addEventListener('click', () => {
-    const parent  = (document.getElementById('s1-parent-name').value  || '').trim();
-    const email   = (document.getElementById('s1-email').value        || '').trim();
-    const student = (document.getElementById('s1-student-name').value || '').trim();
-    const term    = document.getElementById('s1-term')?.value || '';
-    const comm    = document.querySelector('input[name="s1-comm"]:checked')?.value || '';
-    const phone   = (document.getElementById('s1-phone').value        || '').trim();
+    const parent      = (document.getElementById('s1-parent-name').value  || '').trim();
+    const email       = (document.getElementById('s1-email').value        || '').trim();
+    const student     = (document.getElementById('s1-student-name').value || '').trim();
+    const term        = document.getElementById('s1-term')?.value || '';
+    const school      = document.getElementById('s1-school')?.value || '';
+    const schoolOther = (document.getElementById('s1-school-other')?.value || '').trim();
+    const grade       = document.getElementById('s1-grade')?.value || '';
+    const comm        = document.querySelector('input[name="s1-comm"]:checked')?.value || '';
+    const phone       = (document.getElementById('s1-phone').value        || '').trim();
 
     if (!parent)  { alert('Please enter your name so we know who to reach.'); return; }
     if (!email || !/^\S+@\S+\.\S+$/.test(email)) { alert('Please enter a valid email address.'); return; }
     if (!student) { alert("Please enter the student's name."); return; }
     if (!term)    { alert("Please let us know what you're scheduling for."); return; }
+    if (!school)  { alert("Please let us know what school your student attends."); return; }
+    if (school === 'Other' && !schoolOther) { alert("Please write in your student's school."); return; }
+    if (!grade)   { alert("Please let us know what grade your student is in."); return; }
     if ((comm === 'Text' || comm === 'Phone') && !phone) {
       alert('Please add a phone number so we can reach you that way.'); return;
     }
@@ -116,6 +128,9 @@ function wireSection1() {
     surveyData.email         = email.toLowerCase();
     surveyData.phone         = phone;
     surveyData.term          = term;
+    surveyData.school        = school;
+    surveyData.schoolOther   = school === 'Other' ? schoolOther : '';
+    surveyData.grade         = grade;
     surveyData.preferredComm = comm;
 
     // Reflect the collected names throughout the survey
@@ -387,6 +402,9 @@ async function submitSurvey() {
     email:               surveyData.email             || '',
     phone:               surveyData.phone             || '',
     term:                surveyData.term              || '',
+    school:              surveyData.school            || '',
+    schoolOther:         surveyData.schoolOther       || '',
+    grade:               surveyData.grade             || '',
     schedulingType:      surveyData.schedulingType      || '',
     sameTimePref:        SAME_TIME_LABELS[surveyData.q1]  || '',
     sameTutorPref:       SAME_TUTOR_LABELS[surveyData.q2] || '',
@@ -517,6 +535,10 @@ async function sendToNoto(data) {
         email:                data.email,
         phone:                data.phone,
         term:                 data.term,
+        // Resolve "Other" to the actual write-in text, so Noto gets one
+        // clean school name regardless of which path the family took.
+        school:               data.school === 'Other' ? (data.schoolOther || 'Other') : data.school,
+        grade:                data.grade,
         preferredComm:        data.preferredComm,
         schedulingType:       data.schedulingType,
         sameTimePref:         data.sameTimePref,
@@ -548,6 +570,7 @@ async function sendEmail(data) {
   const byDay = data.availabilityDetail
     ? data.availabilityDetail.split(' | ').map(line => `  - ${line}`).join('\n')
     : '  None specified';
+  const schoolDisplay = data.school === 'Other' ? (data.schoolOther || 'Other') : (data.school || '—');
 
   // A complete plain-text digest — everything needed to create the Noto lead
   // in one block, so nothing is lost regardless of the email template layout.
@@ -558,6 +581,8 @@ Scheduling for: ${data.term || 'Not specified'}
 CONTACT
 • Parent:  ${data.parentName || '—'}
 • Student: ${data.studentName || '—'}
+• School:  ${schoolDisplay}
+• Grade:   ${data.grade || '—'}
 • Email:   ${data.email || '—'}
 • Phone:   ${data.phone || '—'}
 • Prefers contact by: ${data.preferredComm || '—'}
@@ -583,6 +608,8 @@ ${data.surveyNotes || 'None'}`;
     parent_email:           data.email || '',
     parent_phone:           data.phone || '',
     term:                   data.term || 'Not specified',
+    school:                 schoolDisplay,
+    grade:                  data.grade || '—',
     preferred_comm:         data.preferredComm || '',
     program:                familyData.program   || 'TBD',
     location:               familyData.location  || 'TBD',
