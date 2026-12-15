@@ -42,6 +42,8 @@ const ASSIGN_STAFF_EMAIL = "shaina@wildewoodeducation.com";
 // Fields left as `null` are skipped (not sent) until you fill them in.
 const CUSTOM_FIELD_IDS = {
   preferredComm: 8374,        // Preferred Communication Method (recreated, TEXT)
+  school: 5476,               // Current School (TEXT)
+  grade: 5902,                // KEEP: Current Grade (TEXT)
   schedulingType: 5966,       // Scheduling Style
   sameTimePref: 5967,         // Same time each week?
   sameTutorPref: 5969,        // Tutor consistency preference
